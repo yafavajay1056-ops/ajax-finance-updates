@@ -1,0 +1,29 @@
+name: Publish update release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create release and upload APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          APK="apk/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::error::APK file missing at $APK"
+            exit 1
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "AJAX v$VERSION" --notes "AJAX v$VERSION update."
+          gh release upload "$TAG" "$APK" --clobber
